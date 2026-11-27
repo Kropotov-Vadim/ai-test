@@ -1,0 +1,21 @@
+# WebStorm and other JetBrains IDEs
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local environment variables
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.template
+!.env.*.template
+
+# Node.js dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+npm-debug.log*
