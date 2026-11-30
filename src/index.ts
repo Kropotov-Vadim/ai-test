@@ -1,21 +1,33 @@
+import { serve } from "@hono/node-server";
 import { telegramAdapter } from "./adapter/telegram-bot-adapter.js";
-import { echoPresentation } from "./presentation/echo-message-handler.js";
+import { telegramWebhookRoutes } from "./presentation/telegram-webhook-routes.js";
+import { startupErrors } from "./startup-errors.js";
 
-const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
-
-if (!token) {
-  console.error("Задайте TELEGRAM_BOT_TOKEN в файле .env или в окружении.");
-  process.exit(1);
-}
-
-const bot = telegramAdapter.create(token, echoPresentation.handleMessage);
-
-process.once("SIGINT", () => void bot.stop());
-process.once("SIGTERM", () => void bot.stop());
+const token = process.env.TELEGRAM_BOT_TOKEN?.trim() ?? "";
+const secret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim() ?? "";
+const origin = process.env.TELEGRAM_WEBHOOK_ORIGIN?.trim() ?? "";
+const port = Number(process.env.PORT ?? 3000);
 
 try {
-  await bot.start();
-} catch {
-  console.error("Не удалось запустить бота. Проверьте токен и подключение к Telegram.");
-  process.exitCode = 1;
+  const webhookOrigin = startupErrors.validate({ token, secret, origin, port });
+  const webhookUrl = new URL("/tg/webhook", webhookOrigin).href;
+  const app = telegramWebhookRoutes.create({ token, secret });
+  const server = serve({ fetch: app.fetch, port }, async ({ port }) => {
+    console.log("Hono слушает порт", port);
+
+    try {
+      await telegramAdapter.setWebhook(token, webhookUrl, secret);
+      console.log("Бот запущен. Вебхук зарегистрирован в Telegram.");
+    } catch {
+      startupErrors.report(new Error("Не удалось зарегистрировать вебхук в Telegram."));
+      server.close();
+    }
+  });
+
+  server.on("error", startupErrors.report);
+  const stop = () => server.close();
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+} catch (error) {
+  startupErrors.report(error);
 }

@@ -7,17 +7,18 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "node --env-file-if-exists=.env --watch --import=tsx src/index.ts",
+    "dev": "node --env-file-if-exists=.env --import=tsx src/index.ts",
+    "tunnel": "node scripts/tunnel.mjs",
     "check": "tsc --noEmit",
     "build": "tsc",
     "start": "node --env-file-if-exists=.env dist/index.js"
   },
   "dependencies": {
-    "grammy": "^1.38.0"
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "@types/node-fetch": "^2.6.13",
     "tsx": "^4.20.0",
     "typescript": "~5.9.3"
   }
