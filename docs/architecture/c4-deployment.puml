@@ -1,0 +1,37 @@
+@startuml c4-deployment
+title C4 — Развёртывание Telegram-бота в локальной среде
+left to right direction
+skinparam componentStyle uml2
+
+node "Инфраструктура Telegram" {
+  component "Telegram Bot API" as telegram <<external system instance>>
+}
+
+node "Инфраструктура Cloudflare" {
+  component "Quick Tunnel\nПубличный HTTPS-адрес *.trycloudflare.com" as edge <<external system instance>>
+}
+
+node "Компьютер разработчика" {
+  component "Скрипт запуска туннеля\nNode.js, scripts/tunnel.mjs\nnpm run tunnel" as launcher <<supporting process>>
+  component "cloudflared\nЛокальный агент туннеля" as connector <<supporting process>>
+  component "Приложение бота\nNode.js 22+ и Hono\nЗапускается через npm run dev" as bot <<container instance>>
+  artifact ".env\nХранит TELEGRAM_WEBHOOK_ORIGIN" as config
+}
+
+telegram --> edge : Доставляет обновления\n[HTTPS POST /tg/webhook]
+connector --> edge : Устанавливает исходящее соединение\n[Cloudflare Tunnel]
+edge --> connector : Передаёт вебхук\n[по установленному туннелю]
+connector --> bot : Проксирует запрос\n[HTTP, 127.0.0.1:PORT, по умолчанию 3000]
+bot --> telegram : Регистрирует вебхук и отправляет ответы\n[HTTPS Bot API]
+bot ..> config : Читает настройки при запуске
+
+launcher --> connector : Запускает процесс и читает его вывод
+launcher ..> config : Записывает публичный адрес после подключения
+
+legend bottom
+  UML-узел — место выполнения
+  <<container instance>> — запущенный экземпляр приложения
+  <<external system instance>> — внешний сервис в этой среде
+  <<supporting process>> — вспомогательный процесс
+endlegend
+@enduml

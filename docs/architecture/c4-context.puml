@@ -1,0 +1,17 @@
+@startuml c4-context
+title C4 L1 — Контекст Telegram-бота
+left to right direction
+
+actor "Пользователь Telegram" as user
+rectangle "Telegram\nДоставляет сообщения и обновления ботов" as telegram <<external system>>
+rectangle "Telegram-бот\nОтвечает на входящие текстовые сообщения" as bot <<software system>>
+
+user --> telegram : Отправляет сообщения и читает ответы
+telegram --> bot : Доставляет обновления\n[HTTPS webhook]
+bot --> telegram : Регистрирует вебхук и отправляет ответы\n[HTTPS Bot API]
+
+legend bottom
+  <<software system>> — система в фокусе
+  <<external system>> — внешняя система
+endlegend
+@enduml

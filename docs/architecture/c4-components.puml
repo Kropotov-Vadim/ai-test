@@ -1,0 +1,42 @@
+@startuml c4-components
+title C4 L3 — Компоненты приложения бота
+left to right direction
+skinparam componentStyle uml2
+
+rectangle "Telegram Bot API\nДоставляет обновления, принимает ответы" as telegram <<external system>>
+
+package "Приложение бота [Node.js, TypeScript, Hono]" {
+  component "Запуск приложения\nindex.ts\nЧитает окружение, запускает и останавливает сервер" as startup
+  component "Ошибки запуска\nstartup-errors.ts\nПроверяет настройки и сообщает об ошибках" as errors
+
+  package "presentation" {
+    component "Роутинг Hono\ntelegram-webhook-routes.ts\nPOST /tg/webhook и ответ 404" as routes
+    component "Обработчик вебхука\ntelegram-webhook-message-handler.ts\nПроверяет секрет и извлекает текст и ID чата" as webhook
+    component "Обработчик эхо-сообщений\necho-message-handler.ts\nПередаёт результат функции ответа" as echoHandler
+  }
+
+  package "application" {
+    component "Эхо-сценарий\necho-use-case.ts\nФормирует текст ответа" as echo
+  }
+
+  package "adapter" {
+    component "Адаптер Telegram\ntelegram-bot-adapter.ts\nsetWebhook, sendMessage, getUpdates" as telegramAdapter
+  }
+}
+
+startup --> errors : Проверяет настройки и сообщает об ошибках
+startup --> routes : Создаёт HTTP-приложение
+startup --> telegramAdapter : Регистрирует вебхук после открытия порта
+telegram --> routes : Доставляет обновления\n[HTTPS POST /tg/webhook через публичную точку входа]
+routes --> webhook : Делегирует обработку POST
+webhook --> echoHandler : Передаёт текст и функцию ответа
+echoHandler --> echo : Получает текст ответа
+webhook --> telegramAdapter : Отправляет ответ в чат через sendMessage
+telegramAdapter --> telegram : Вызывает Bot API\n[HTTPS / JSON, встроенный fetch]
+
+legend bottom
+  UML-компонент — модуль TypeScript внутри приложения
+  Пакеты presentation, application и adapter — слои приложения
+  <<external system>> — внешний сервис
+endlegend
+@enduml

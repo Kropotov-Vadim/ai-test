@@ -1,0 +1,21 @@
+@startuml c4-containers
+title C4 L2 — Контейнеры Telegram-бота
+left to right direction
+skinparam componentStyle uml2
+
+actor "Пользователь Telegram" as user
+rectangle "Telegram\nДоставляет сообщения и обновления ботов" as telegram <<external system>>
+
+package "Telegram-бот" {
+  component "Приложение бота\nNode.js 22+, TypeScript, Hono\nПринимает вебхуки и формирует эхо-ответы" as app <<container>>
+}
+
+user --> telegram : Отправляет сообщения и читает ответы
+telegram --> app : Доставляет обновления через публичный адрес\n[HTTPS POST /tg/webhook]
+app --> telegram : Регистрирует вебхук и отправляет ответы\n[HTTPS Bot API / JSON]
+
+legend bottom
+  <<container>> — исполняемая часть системы
+  <<external system>> — внешняя система
+endlegend
+@enduml
