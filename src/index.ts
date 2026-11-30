@@ -9,8 +9,13 @@ if (!token) {
 
 const bot = new Bot(token);
 
-bot.command("start", async (ctx) => {
-  await ctx.reply("Привет! Бот работает.");
+bot.on("message:text", async (ctx) => {
+  const reply = `🔁 Я повторяю за тобой: ${ctx.message.text}`;
+  const parts = reply.match(/[\s\S]{1,4096}/gu) ?? [];
+
+  for (const part of parts) {
+    await ctx.reply(part);
+  }
 });
 
 bot.catch(({ ctx }) => {
@@ -22,6 +27,7 @@ process.once("SIGTERM", () => void bot.stop());
 
 try {
   await bot.start({
+    allowed_updates: ["message"],
     onStart: ({ username }) => console.log("Бот запущен", "@" + username),
   });
 } catch {
