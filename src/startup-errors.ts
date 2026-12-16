@@ -1,5 +1,6 @@
 export const startupErrors = {
-  validate({ token, secret, origin, port }: {
+  validate({ token, secret, origin, port, weatherKey }: {
+    weatherKey: string;
     token: string;
     secret: string;
     origin: string;
@@ -24,6 +25,10 @@ export const startupErrors = {
 
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       throw new Error("PORT должен быть целым числом от 1 до 65535.");
+    }
+
+    if (!weatherKey) {
+      throw new Error("Задайте WEATHER_KEY в файле .env или в окружении.");
     }
 
     return url;

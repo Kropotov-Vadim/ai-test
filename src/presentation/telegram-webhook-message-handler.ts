@@ -1,11 +1,22 @@
 import { timingSafeEqual } from "node:crypto";
 import type { Context } from "hono";
 import { telegramAdapter, type TelegramUpdate } from "../adapter/telegram-bot-adapter.js";
+import { currencyPresentation } from "./currency-message-handler.js";
+import type { GetUsdRate } from "../application/currency-use-case.js";
 import { echoPresentation } from "./echo-message-handler.js";
+import { weatherPresentation } from "./weather-message-handler.js";
+import type { GetWeather } from "../application/weather-use-case.js";
+
+export type WebhookSettings = {
+  token: string;
+  secret: string;
+  getWeather: GetWeather;
+  getUsdRate: GetUsdRate;
+};
 
 async function handleWebhook(
   ctx: Context,
-  { token, secret }: { token: string; secret: string },
+  { token, secret, getWeather, getUsdRate }: WebhookSettings,
 ): Promise<Response> {
   const expectedSecret = Buffer.from(secret);
   const receivedSecret = Buffer.from(ctx.req.header("X-Telegram-Bot-Api-Secret-Token") ?? "");
@@ -34,7 +45,12 @@ async function handleWebhook(
   }
 
   try {
-    await echoPresentation.handleMessage(text, (reply) => telegramAdapter.sendMessage(token, chatId, reply));
+    const reply = (message: string) => telegramAdapter.sendMessage(token, chatId, message);
+    const handled = await currencyPresentation.handleMessage(text, getUsdRate, reply)
+      || await weatherPresentation.handleMessage(text, getWeather, reply);
+    if (!handled) {
+      await echoPresentation.handleMessage(text, reply);
+    }
     return ctx.body(null, 200);
   } catch {
     console.error("Ошибка обработки обновления Telegram", update.update_id);
